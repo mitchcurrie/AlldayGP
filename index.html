@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#4B2E83" />
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>All Day GP Calculator</title>
+  <style>
+    :root{
+      --bg:#4B2E83;
+      --card:#ffffff;
+      --text:#111827;
+      --muted:#6b7280;
+      --border:#e5e7eb;
+      --shadow: 0 12px 30px rgba(0,0,0,.20);
+      --radius: 22px;
+      --good:#16a34a;
+      --warn:#f59e0b;
+      --bad:#dc2626;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial;
+      background:var(--bg);
+      padding: env(safe-area-inset-top) 14px env(safe-area-inset-bottom);
+      color:var(--text);
+    }
+    .wrap{max-width:720px;margin:0 auto;padding:18px 0 26px;}
+    h1{margin:10px 0 14px;color:#fff;text-align:center;font-size:28px;letter-spacing:.2px}
+    .card{
+      background:var(--card);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:16px;
+    }
+    label{font-weight:700;font-size:14px;display:block;margin-bottom:6px;}
+    input{
+      width:100%;
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:12px 12px;
+      font-size:16px;
+      outline:none;
+    }
+    input:focus{border-color:rgba(75,46,131,.6);box-shadow:0 0 0 3px rgba(75,46,131,.15)}
+    .row{margin-bottom:12px}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media(max-width:520px){.grid2{grid-template-columns:1fr}}
+    .pillbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+    .pill{
+      display:flex;align-items:center;gap:8px;
+      padding:10px 12px;border:1px solid var(--border);
+      border-radius:999px;background:#fff;font-size:14px;font-weight:700;
+      user-select:none;
+    }
+    .pill input{width:auto;margin:0}
+    .results{
+      margin-top:16px;background:#fff;border-radius:var(--radius);
+      box-shadow:var(--shadow);padding:16px;
+    }
+    .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media(max-width:520px){.kpis{grid-template-columns:1fr}}
+    .kpi{border:1px solid var(--border);border-radius:16px;padding:12px;background:#fafafa}
+    .kpi .name{font-size:12px;color:var(--muted);font-weight:800;letter-spacing:.6px;text-transform:uppercase;margin-bottom:6px}
+    .kpi .val{font-size:24px;font-weight:900;line-height:1.1}
+    .kpi .sub{margin-top:6px;font-size:12px;color:var(--muted)}
+    .val.good{color:var(--good)}
+    .val.warn{color:var(--warn)}
+    .val.bad{color:var(--bad)}
+    .foot{margin-top:12px;text-align:center;color:rgba(255,255,255,.85);font-size:12px}
+    .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+    button{
+      border:0;border-radius:14px;padding:10px 12px;font-weight:900;font-size:14px;cursor:pointer;
+    }
+    .btn{background:#111827;color:#fff}
+    .btn2{background:#e5e7eb;color:#111827}
+    .hint{font-size:12px;color:var(--muted);margin-top:4px}
+    .locked{opacity:.8}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Quote Calculator</h1>
+
+    <div class="card">
+      <div class="pillbar">
+        <label class="pill"><input id="incGst" type="checkbox"> Quote includes GST</label>
+        <label class="pill"><input id="round" type="checkbox" checked> Round results</label>
+      </div>
+
+      <div class="row">
+        <label for="quote">Quote Total</label>
+        <input id="quote" inputmode="decimal" placeholder="e.g. 650">
+        <div class="hint">Enter ex GST (default). If “includes GST” is ticked, enter incl GST.</div>
+      </div>
+
+      <div class="grid2">
+        <div class="row">
+          <label for="hours">Technician Hours</label>
+          <input id="hours" inputmode="decimal" placeholder="e.g. 1.0">
+        </div>
+        <div class="row">
+          <label for="materials">Material Cost (Reece trade)</label>
+          <input id="materials" inputmode="decimal" placeholder="e.g. 40">
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="row">
+          <label for="breakeven" class="locked">Labour Break-even ($/hr) — locked</label>
+          <input id="breakeven" inputmode="decimal" value="165" disabled>
+        </div>
+        <div class="row">
+          <label for="other">Other Costs (subbies / docs)</label>
+          <input id="other" inputmode="decimal" placeholder="e.g. 0">
+        </div>
+      </div>
+
+      <div class="btns">
+        <button class="btn2" id="reset" type="button">Reset</button>
+        <button class="btn" id="example" type="button">Load Example</button>
+      </div>
+    </div>
+
+    <div class="results" aria-live="polite">
+      <div class="kpis">
+        <div class="kpi">
+          <div class="name">GP %</div>
+          <div class="val" id="gpPct">0.00%</div>
+          <div class="sub" id="gpMsg">Target (solo): ~50–60% average.</div>
+        </div>
+        <div class="kpi">
+          <div class="name">GP $</div>
+          <div class="val" id="gpDollars">$0</div>
+          <div class="sub">Gross profit dollars (ex GST basis).</div>
+        </div>
+        <div class="kpi">
+          <div class="name">Total Cost</div>
+          <div class="val" id="totalCost">$0</div>
+          <div class="sub">Labour cost + materials + other.</div>
+        </div>
+        <div class="kpi">
+          <div class="name">Effective $ / Hour</div>
+          <div class="val" id="effRate">$0/hr</div>
+          <div class="sub">Quote (ex GST) ÷ tech hours.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot">Open in Safari → Share → “Add to Home Screen”</div>
+  </div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const COST_PER_HR = 165; // locked break-even
+
+  function num(v){
+    const x = (""+(v??"")).replace(/,/g,"").trim();
+    const n = parseFloat(x);
+    return Number.isFinite(n) ? n : 0;
+  }
+  function money(x, round){
+    const v = round ? Math.round(x) : x;
+    return v.toLocaleString(undefined,{style:"currency",currency:"AUD",maximumFractionDigits: round ? 0 : 2});
+  }
+  function pct(x){ return (x*100).toFixed(2) + "%"; }
+
+  function calc(){
+    const incGst = $("incGst").checked;
+    const round = $("round").checked;
+
+    const quoteIn = num($("quote").value);
+    const hours = num($("hours").value);
+    const materials = num($("materials").value);
+    const other = num($("other").value);
+
+    const quoteEx = incGst ? (quoteIn / 1.10) : quoteIn;
+
+    const labourCost = hours * COST_PER_HR;
+    const totalCost = labourCost + materials + other;
+
+    const gp$ = quoteEx - totalCost;
+    const gpFrac = quoteEx > 0 ? gp$ / quoteEx : 0;
+
+    const eff = hours > 0 ? (quoteEx / hours) : 0;
+
+    const gpEl = $("gpPct");
+    gpEl.textContent = pct(gpFrac);
+    gpEl.classList.remove("good","warn","bad");
+
+    const msg = $("gpMsg");
+    if (quoteEx <= 0){
+      msg.textContent = "Enter a quote total to see GP.";
+    } else if (gpFrac < 0){
+      gpEl.classList.add("bad");
+      msg.textContent = "FAIL — losing money on this quote.";
+    } else if (gpFrac < 0.40){
+      gpEl.classList.add("bad");
+      msg.textContent = "FAIL — underpriced (tight). Raise price / reduce time.";
+    } else if (gpFrac < 0.50){
+      gpEl.classList.add("warn");
+      msg.textContent = "TIGHT — okay but thin. Aim 50–60% average.";
+    } else {
+      gpEl.classList.add("good");
+      msg.textContent = "PASS — healthy margin for a solo operator.";
+    }
+
+    $("gpDollars").textContent = money(gp$, round);
+    $("totalCost").textContent = money(totalCost, round);
+    $("effRate").textContent = (round ? Math.round(eff) : eff.toFixed(2)) + "/hr";
+  }
+
+  ["quote","hours","materials","other"].forEach(id => $(id).addEventListener("input", calc));
+  $("incGst").addEventListener("change", calc);
+  $("round").addEventListener("change", calc);
+
+  $("reset").addEventListener("click", () => {
+    $("quote").value = "";
+    $("hours").value = "";
+    $("materials").value = "";
+    $("other").value = "";
+    $("incGst").checked = false;
+    $("round").checked = true;
+    calc();
+  });
+
+  $("example").addEventListener("click", () => {
+    $("quote").value = "650";
+    $("hours").value = "1";
+    $("materials").value = "40";
+    $("other").value = "0";
+    $("incGst").checked = false;
+    $("round").checked = true;
+    calc();
+  });
+
+  calc();
+</script>
+</body>
+</html>
